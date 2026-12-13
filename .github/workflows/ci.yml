@@ -1,0 +1,17 @@
+name: IRIE NULL
+on:
+  push:
+  pull_request:
+jobs:
+  null:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        cxx: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        env:
+          CXX: ${{ matrix.cxx }}
+          CXXFLAGS: -fsanitize=undefined -fno-sanitize-recover=all
+        run: sh build.sh
