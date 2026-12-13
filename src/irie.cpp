@@ -49,6 +49,33 @@ namespace
         }
     }
 
+    // Advance one active voice by exactly one sample. Keep the integer
+    // scaling and unsigned phase wrap identical for all block partitions.
+    int32_t render_voice(Voice& voice)
+    {
+        if (!voice.active)
+            return 0;
+
+        if (voice.releasing)
+        {
+            if (voice.envelope > 0)
+                --voice.envelope;
+
+            if (voice.envelope == 0)
+            {
+                voice.active = false;
+                return 0;
+            }
+        }
+        else if (voice.envelope < RAMP)
+            ++voice.envelope;
+
+        const int32_t sample = (oscillator(voice) * voice.velocity *
+                                voice.envelope) / (127 * RAMP);
+        voice.phase += voice.step;
+        return sample;
+    }
+
     uint8_t allocate_voice(uint8_t note)
     {
         for (uint8_t i = 0; i < polyphony; ++i)
@@ -147,33 +174,7 @@ namespace Irie
             int32_t mix = 0;
 
             for (uint8_t i = 0; i < polyphony; ++i)
-            {
-                Voice& voice = voices[i];
-                if (!voice.active)
-                    continue;
-
-                // Linear attack and release. No wall-clock dependencies.
-                if (voice.releasing)
-                {
-                    if (voice.envelope > 0)
-                        --voice.envelope;
-
-                    if (voice.envelope == 0)
-                    {
-                        voice.active = false;
-                        continue;
-                    }
-                }
-                else if (voice.envelope < RAMP)
-                    ++voice.envelope;
-
-                const int32_t sample = oscillator(voice);
-                mix += (sample * voice.velocity * voice.envelope) /
-                       (127 * RAMP);
-
-                // Unsigned wrap implements the oscillator phase cycle.
-                voice.phase += voice.step;
-            }
+                mix += render_voice(voices[i]);
 
             // Normalize first to keep the gain multiplication in range.
             if (polyphony)

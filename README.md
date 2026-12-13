@@ -16,8 +16,9 @@ Rendering is fixed-point, allocation-free, nonblocking and deterministic. Attack
 
 ## Nightshift handover
 
-- Review API and numerical behavior.
-- Add spectral/reference waveform and long-running tests.
+- Single-voice DSP separated from the mixer; public API and fixed-point math unchanged.
+- Block-partition regression covers all three patches, releases and retriggers.
+- Spectral/reference waveform and longer-duration tests remain open.
 - Measure render cost and RAM on future targets, before selecting optimizations.
 - Keep hardware backends outside the DSP core.
 

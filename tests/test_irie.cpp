@@ -129,5 +129,30 @@ int main()
     Irie::render(b, 2048);
     check(silent(b, 2048), "reset");
 
+    // Repeat the same long sequence with irregular block sizes.
+    // Includes every oscillator, note release and retrigger, and state reset.
+    check(Irie::init(48000, 4), "stream init");
+    auto sequence = [](int16_t* out, bool split)
+    {
+        Irie::reset();
+        for (unsigned block = 0; block < 64; ++block)
+        {
+            Irie::set_patch(uint8_t(block % 3));
+            Irie::note_on(uint8_t(60 + block % 8), 96);
+            Irie::note_off(uint8_t(60 + (block + 3) % 8));
+            if (split)
+            {
+                Irie::render(out, 31);
+                Irie::render(out + 31, 1);
+            }
+            else
+                Irie::render(out, 32);
+            out += 32;
+        }
+    };
+    sequence(a, false);
+    sequence(b, true);
+    check(equal(a, b, 2048), "multi-patch stream partition invariance");
+
     std::printf("PASS: %u checks\n", checks);
 }
